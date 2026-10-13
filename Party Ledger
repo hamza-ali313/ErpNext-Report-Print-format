@@ -1,0 +1,79 @@
+<!-- Company Header -->
+<div class="print-heading" style="font-family: Helvetica, Arial, sans-serif; color: #2b2b2b;">
+    <table style="width: 100%; border-bottom: 3px solid #003399; margin-bottom: 25px;">
+        <tr>
+            <td style="vertical-align: top; text-align: left;">
+                <h1 style="font-size: 24px; font-weight: 700; color: #003399; margin: 0 0 4px 0;">{%= filters.branch %}</h1>
+                <h2 style="font-size: 14px; font-weight: 600; color: #E51A1A; text-transform: uppercase; margin: 0 0 12px 0;">Account Statement / Ledger Report</h2>
+                <div style="font-size: 11px; color: #555; line-height: 1.5;">
+                    {% if (filters.party) { %}
+                        {% 
+                            var party_name = "";
+                            if (filters.party && filters.party_type) {
+                                var name_fields = { "Customer": "customer_name", "Supplier": "supplier_name", "Employee": "employee_name" };
+                                var fieldname = name_fields[filters.party_type] || "name";
+                                var names = [];
+                                [].concat(filters.party).forEach(function(p) {
+                                    frappe.call({
+                                        method: "frappe.client.get_value",
+                                        args: { doctype: filters.party_type, filters: { name: p }, fieldname: fieldname },
+                                        async: false,
+                                        callback: function(r) {
+                                            names.push((r.message && r.message[fieldname]) || p);
+                                        }
+                                    });
+                                });
+                                party_name = names.join(", ");
+                            }
+                        %}
+                    <div><strong>Party Name:</strong> <span style="font-size: 12px; font-weight: 600; color: #003399;">{%= party_name %}</span> ({%= filters.party_type %}: {%= filters.party %})</div>
+                    {% } else if (filters.account) { %}
+                        <div><strong>Account:</strong> <span style="font-size: 12px; font-weight: 600; color: #003399;">{%= filters.account %}</span></div>
+                    {% } %}
+                    <div><strong>Statement Period:</strong> {%= frappe.datetime.str_to_user(filters.from_date) %} to {%= frappe.datetime.str_to_user(filters.to_date) %}</div>
+                </div>
+            </td>
+            <td style="vertical-align: top; text-align: right; width: 30%;">
+                <!--<div style="font-size: 18px; font-weight: bold; color: #003399; border: 2px solid #003399; padding: 10px; display: inline-block; text-transform: uppercase;">AL-MASOOD</div>-->
+            </td>
+        </tr>
+    </table>
+</div>
+
+<!-- Ledger Table -->
+<table class="table table-bordered" style="width: 100%; border-collapse: collapse; margin-bottom: 25px; font-size: 11px;">
+    <thead>
+        <tr style="background-color: #003399; color: #fff; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+            <th style="width: 6%; padding: 8px; text-align: left; border: 1px solid #003399;">DATE</th>
+            <th style="width: 18%; padding: 8px; text-align: left; border: 1px solid #003399;">VOUCHER / DOC NO.</th>
+            <th style="width: 26%; padding: 8px; text-align: left; border: 1px solid #003399;">ACCOUNT</th>
+            <th style="width: 46%; padding: 8px; text-align: left; border: 1px solid #003399;">REMARKS</th>
+            <th style="width: 13%; padding: 8px; text-align: right; border: 1px solid #003399;">DEBIT</th>
+            <th style="width: 13%; padding: 8px; text-align: right; border: 1px solid #003399;">CREDIT</th>
+            <th style="width: 14%; padding: 8px; text-align: right; border: 1px solid #003399;">BALANCE</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for (var i = 0, l = data.length; i < l; i++) { var row = data[i]; %}
+        <tr style="{%= row.posting_date ? "" : "background-color: #eaeffa; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact;" %}">
+            <td style="padding: 7px; border: 1px solid #dee2e6; white-space: nowrap;">
+                {% if (row.posting_date) { %}{%= frappe.datetime.str_to_user(row.posting_date) %}{% } %}
+            </td>
+            <td style="padding: 7px; color: #003399; border: 1px solid #dee2e6;">{%= row.voucher_no || "" %}</td>
+            <td style="padding: 7px; border: 1px solid #dee2e6;">{%= row.account || "" %}</td>
+            <td style="padding: 7px; border: 1px solid #dee2e6;">{%= row.remarks || "" %}</td>
+            <td style="padding: 7px; text-align: right; border: 1px solid #dee2e6;">{%= row.debit ? format_currency(row.debit, filters.presentation_currency) : "" %}</td>
+            <td style="padding: 7px; text-align: right; border: 1px solid #dee2e6;">{%= row.credit ? format_currency(row.credit, filters.presentation_currency) : "" %}</td>
+            <td style="padding: 7px; text-align: right; font-weight: bold; border: 1px solid #dee2e6;">{%= format_currency(row.balance, filters.presentation_currency) %}</td>
+        </tr>
+        {% } %}
+    </tbody>
+</table>
+
+<!-- Footer -->
+<table style="width: 100%; border-top: 1px dashed #ced4da; margin-top: 30px; font-size: 10px; color: #6c757d;">
+    <tr>
+        <td>Thank you for your continued business with <strong>{%= filters.company %}</strong>.</td>
+        <td style="text-align: right;">Printed on: {%= frappe.datetime.now_datetime() %}</td>
+    </tr>
+</table>
